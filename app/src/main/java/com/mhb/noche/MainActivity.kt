@@ -28,6 +28,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -128,9 +132,7 @@ fun App(refresh: Int, setDim: (Boolean) -> Unit) {
     }
     // modo noche automático 23:00–07:00, tocar el reloj lo alterna
     val night = now.hour >= 23 || now.hour < 7
-    var override by remember { mutableStateOf<Boolean?>(null) }
-    LaunchedEffect(night) { override = null }
-    val dim = override ?: night
+    val dim = night
     LaunchedEffect(dim) { setDim(dim) }
 
     var weather by remember { mutableStateOf<Weather?>(null) }
@@ -154,6 +156,8 @@ fun App(refresh: Int, setDim: (Boolean) -> Unit) {
 
     var alarm by remember { mutableStateOf(AlarmStore.load(ctx)) }
     var panel by remember { mutableStateOf<String?>(null) }
+    var toast by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(toast) { if (toast != null) { delay(5000); toast = null } }
     androidx.activity.compose.BackHandler(panel != null) { panel = null }
     val pager = rememberPagerState(pageCount = { 2 })
     val scope = rememberCoroutineScope()
@@ -161,12 +165,11 @@ fun App(refresh: Int, setDim: (Boolean) -> Unit) {
         Modifier
             .fillMaxSize()
             .background(BG)
-            .alpha(if (dim) 0.75f else 1f)
+            .nightFilter(dim)
     ) {
         HorizontalPager(state = pager, modifier = Modifier.fillMaxSize(), userScrollEnabled = panel == null) { page ->
             if (page == 0) ClockPage(
                 now, weather, dim, alarm,
-                toggleDim = { override = !dim },
                 openAlarm = { panel = "alarm" },
                 openSleep = { panel = "sleep" },
             )
@@ -194,6 +197,15 @@ fun App(refresh: Int, setDim: (Boolean) -> Unit) {
                 AlarmStore.save(ctx, a)
                 alarm = a
                 panel = null
+                if (a.enabled) {
+                    val mins = ((a.next(System.currentTimeMillis()) - System.currentTimeMillis()) / 60_000L + 1)
+                    val d = mins / 1440
+                    val h = (mins % 1440) / 60
+                    val m = mins % 60
+                    toast = "Alarme toca em " + listOfNotNull(
+                        if (d > 0) "${d}d" else null, if (h > 0 || d > 0) "${h}h" else null, "${m}min"
+                    ).joinToString(" ")
+                }
                 val ok = AlarmScheduler.schedule(ctx)
                 if (!ok && Build.VERSION.SDK_INT >= 31) {
                     runCatching {
@@ -210,15 +222,34 @@ fun App(refresh: Int, setDim: (Boolean) -> Unit) {
                 onStop = { PlayerState.stop(ctx); panel = null },
             )
         }
+        toast?.let { t ->
+            Box(
+                Modifier
+                    .align(Alignment.TopCenter)
+                    .padding(top = 16.dp)
+                    .background(Color(0xFF1A1F27), RoundedCornerShape(8.dp))
+                    .border(2.dp, ORANGE, RoundedCornerShape(8.dp))
+                    .padding(horizontal = 22.dp, vertical = 12.dp)
+            ) { Text(t, color = ORANGE, fontSize = 20.sp, fontWeight = FontWeight.Bold) }
+        }
     }
 }
+
+/** Modo noche: todo en ámbar (escala de grises teñida). */
+fun Modifier.nightFilter(on: Boolean): Modifier = if (!on) this else this
+    .graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)
+    .drawWithContent {
+        drawContent()
+        if (Build.VERSION.SDK_INT >= 29) drawRect(Color.White, blendMode = BlendMode.Saturation)
+        drawRect(Color(0xFFFF9A3C), blendMode = BlendMode.Multiply)
+    }
 
 // ---------------- Página 1: reloj ----------------
 
 @Composable
 fun ClockPage(
     now: LocalDateTime, weather: Weather?, dim: Boolean, alarm: AlarmCfg,
-    toggleDim: () -> Unit, openAlarm: () -> Unit, openSleep: () -> Unit,
+    openAlarm: () -> Unit, openSleep: () -> Unit,
 ) {
     val fmtDate = remember { DateTimeFormatter.ofPattern("EEEE, d 'de' MMMM", ES) }
     val time = "%02d:%02d".format(now.hour, now.minute)
@@ -236,11 +267,7 @@ fun ClockPage(
             Box(
                 Modifier
                     .fillMaxWidth()
-                    .weight(1f)
-                    .clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null, onClick = toggleDim
-                    ),
+                    .weight(1f),
                 contentAlignment = Alignment.Center
             ) {
                 Canvas(
@@ -270,7 +297,7 @@ fun ClockPage(
                 Spacer(Modifier.width(14.dp))
                 RadioCard(nowMs, openSleep)
                 WeatherLane(weather, dim, Modifier.weight(1f).height(64.dp).padding(horizontal = 16.dp))
-                WeatherBox(weather)
+                WeatherBox(weather, dim)
             }
         }
         Box(
@@ -312,7 +339,7 @@ fun BellIcon(color: Color) {
 @Composable
 fun WeatherLane(w: Weather?, dim: Boolean, modifier: Modifier) {
     if (w == null) { Spacer(modifier); return }
-    val map = PixelWeather.forCode(w.code, w.isDay)
+    val map = if (dim) PixelWeather.forCode(w.tCode, true) else PixelWeather.forCode(w.code, w.isDay)
     val anim = rememberInfiniteTransition(label = "tiempo")
     val p by anim.animateFloat(
         0f, 1f,
@@ -333,17 +360,23 @@ fun WeatherLane(w: Weather?, dim: Boolean, modifier: Modifier) {
 }
 
 @Composable
-fun WeatherBox(w: Weather?) {
+fun WeatherBox(w: Weather?, tomorrow: Boolean) {
     if (w == null) return
     Row(verticalAlignment = Alignment.Bottom) {
         Column(horizontalAlignment = Alignment.End) {
-            Text("${w.temp}°C", color = Color.White, fontSize = 28.sp, lineHeight = 30.sp, fontWeight = FontWeight.Bold, fontFamily = Condensed)
+            if (tomorrow) Text("AMANHÃ 8H", color = MUTED, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+            Text("${if (tomorrow) w.tTemp else w.temp}°C", color = Color.White, fontSize = 28.sp, lineHeight = 30.sp, fontWeight = FontWeight.Bold, fontFamily = Condensed)
             Text(
-                weatherText(w.code).uppercase(ES), color = Color(0xFFE5E7EB),
+                weatherText(if (tomorrow) w.tCode else w.code).uppercase(ES), color = Color(0xFFE5E7EB),
                 fontSize = 14.sp, fontWeight = FontWeight.Bold, fontFamily = Condensed
             )
-            Text("Máx: ${w.max}° / Mín: ${w.min}°", color = MUTED, fontSize = 12.sp, lineHeight = 15.sp)
-            Text("Umidade: ${w.humidity}% · Chuva: ${w.rain}%", color = MUTED, fontSize = 12.sp, lineHeight = 15.sp)
+            if (tomorrow) {
+                Text("Máx: ${w.tMax}° / Mín: ${w.tMin}°", color = MUTED, fontSize = 12.sp, lineHeight = 15.sp)
+                Text("Chuva: ${w.tRain}%", color = MUTED, fontSize = 12.sp, lineHeight = 15.sp)
+            } else {
+                Text("Máx: ${w.max}° / Mín: ${w.min}°", color = MUTED, fontSize = 12.sp, lineHeight = 15.sp)
+                Text("Umidade: ${w.humidity}% · Chuva: ${w.rain}%", color = MUTED, fontSize = 12.sp, lineHeight = 15.sp)
+            }
         }
     }
 }
@@ -400,6 +433,7 @@ fun DayCard(
     val header = remember(d) { d.format(DateTimeFormatter.ofPattern("EEEE, d 'de' MMMM", ES)).uppercase(ES) }
     val weekday = remember(d) { d.format(DateTimeFormatter.ofPattern("EEEE", ES)).uppercase(ES) }
     val tf = remember { DateTimeFormatter.ofPattern("HH:mm") }
+    val ctx = LocalContext.current
     Row(modifier.fillMaxWidth()) {
         Column(
             Modifier
@@ -433,12 +467,15 @@ fun DayCard(
                     Row(
                         Modifier
                             .fillMaxWidth()
-                            .clickable { toggle(e.key) }
-                            .padding(vertical = 1.dp),
+                            .clickable { openEvent(ctx, e) },
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        CheckBox(isDone, color)
-                        Spacer(Modifier.width(8.dp))
+                        Box(
+                            Modifier
+                                .size(34.dp, 20.dp)
+                                .clickable { toggle(e.key) },
+                            contentAlignment = Alignment.CenterStart
+                        ) { CheckBox(isDone, color) }
                         Text(
                             if (e.allDay) "Dia" else java.time.Instant.ofEpochMilli(e.begin)
                                 .atZone(java.time.ZoneId.systemDefault()).format(tf),
@@ -461,6 +498,17 @@ fun DayCard(
                 }
             }
         }
+    }
+}
+
+fun openEvent(ctx: Context, e: Ev) {
+    runCatching {
+        ctx.startActivity(
+            Intent(Intent.ACTION_VIEW, android.content.ContentUris.withAppendedId(android.provider.CalendarContract.Events.CONTENT_URI, e.id))
+                .putExtra(android.provider.CalendarContract.EXTRA_EVENT_BEGIN_TIME, e.begin)
+                .putExtra(android.provider.CalendarContract.EXTRA_EVENT_END_TIME, e.end)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        )
     }
 }
 

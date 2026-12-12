@@ -38,6 +38,12 @@ data class Weather(
     val min: Int,
     val humidity: Int,
     val rain: Int,
+    /** mañana a las 8:00 */
+    val tTemp: Int = temp,
+    val tCode: Int = code,
+    val tRain: Int = rain,
+    val tMax: Int = max,
+    val tMin: Int = min,
 )
 
 fun weatherText(code: Int): String = when (code) {
@@ -66,7 +72,8 @@ object WeatherRepo {
                 "https://api.open-meteo.com/v1/forecast?latitude=$lat&longitude=$lon" +
                     "&current=temperature_2m,relative_humidity_2m,weather_code,is_day" +
                     "&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max" +
-                    "&timezone=auto&forecast_days=1"
+                    "&hourly=temperature_2m,weather_code,precipitation_probability" +
+                    "&timezone=auto&forecast_days=2"
             )
             val con = url.openConnection() as HttpURLConnection
             con.connectTimeout = 10000
@@ -84,6 +91,11 @@ object WeatherRepo {
                 min = Math.round(d.getJSONArray("temperature_2m_min").getDouble(0)).toInt(),
                 humidity = cur.optInt("relative_humidity_2m", 0),
                 rain = d.getJSONArray("precipitation_probability_max").optInt(0, 0),
+                tTemp = Math.round(j.getJSONObject("hourly").getJSONArray("temperature_2m").getDouble(32)).toInt(),
+                tCode = j.getJSONObject("hourly").getJSONArray("weather_code").getInt(32),
+                tRain = j.getJSONObject("hourly").getJSONArray("precipitation_probability").optInt(32, 0),
+                tMax = Math.round(d.getJSONArray("temperature_2m_max").getDouble(1)).toInt(),
+                tMin = Math.round(d.getJSONArray("temperature_2m_min").getDouble(1)).toInt(),
             )
         }.getOrNull()
     }

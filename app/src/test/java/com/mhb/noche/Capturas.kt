@@ -43,9 +43,9 @@ class Capturas {
         Ev(id, t(d, h, m), t(d, h, m) + 3600_000L, title, false, cal, color, day.plusDays(d), day.plusDays(d))
 
     @Composable
-    private fun Screen(content: @Composable () -> Unit) {
+    private fun Screen(night: Boolean = false, content: @Composable () -> Unit) {
         MaterialTheme(colorScheme = darkColorScheme(primary = CYAN, surface = PANEL, background = BG)) {
-            Box(Modifier.fillMaxSize().background(BG)) { content() }
+            Box(Modifier.fillMaxSize().background(BG).nightFilter(night)) { content() }
         }
     }
 
@@ -57,7 +57,7 @@ class Capturas {
             Screen {
                 ClockPage(
                     LocalDateTime.of(2026, 12, 11, 14, 35), Weather(22, 2, true, 25, 16, 64, 15), false,
-                    AlarmStore.load(RuntimeEnvironment.getApplication()), {}, {}, {}
+                    AlarmStore.load(RuntimeEnvironment.getApplication()), {}, {}
                 )
             }
         }
@@ -69,10 +69,10 @@ class Capturas {
         PlayerState.sleepEnd = LocalDateTime.of(2026, 12, 11, 23, 48).atZone(ZoneId.systemDefault())
             .toInstant().toEpochMilli() + 27 * 60_000L
         captureRoboImage("capturas/3-relogio-noite.png") {
-            Screen {
+            Screen(night = true) {
                 ClockPage(
-                    LocalDateTime.of(2026, 12, 11, 23, 48), Weather(14, 0, false, 25, 16, 80, 5), true,
-                    AlarmStore.load(RuntimeEnvironment.getApplication()), {}, {}, {}
+                    LocalDateTime.of(2026, 12, 11, 23, 48), Weather(14, 0, false, 25, 16, 80, 5, 11, 61, 70, 19, 10), true,
+                    AlarmStore.load(RuntimeEnvironment.getApplication()), {}, {}
                 )
             }
         }

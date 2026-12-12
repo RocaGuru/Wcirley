@@ -308,6 +308,7 @@ fun SleepPanel(onCancel: () -> Unit, onStart: (String, Int) -> Unit, onStop: () 
 }
 
 // ---------- zona de radio de la pantalla principal ----------
+/** Botones grandes: cómodos de tocar con el brazo estirado desde la cama. */
 @Composable
 fun RadioCard(nowMs: Long, openSleep: () -> Unit) {
     val ctx = LocalContext.current
@@ -321,38 +322,48 @@ fun RadioCard(nowMs: Long, openSleep: () -> Unit) {
         ctx.prefs().edit().putInt("station", n).apply()
         if (playing != null && playing.startsWith("radio:")) PlayerState.play(ctx, "radio:$n")
     }
-    Row(
-        Modifier
-            .height(46.dp)
-            .border(2.dp, color.copy(alpha = if (playing != null) 1f else 0.5f), RoundedCornerShape(6.dp))
-            .padding(horizontal = 2.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        IconBtn(Icons.prev, color) { select(st - 1) }
-        Box(Modifier.width(112.dp), contentAlignment = Alignment.Center) {
-            val name = if (playing != null && !playing.startsWith("radio:")) PlayerState.label(playing)
-            else Radios.list[st].label
-            PixelText(if (PlayerState.loading) "..." else name, 2.2.dp, color)
-        }
-        IconBtn(Icons.next, color) { select(st + 1) }
-        Box(Modifier.width(1.dp).height(26.dp).background(GREY))
-        IconBtn(if (playing != null) Icons.stop else Icons.play, color, size = 40.dp) {
-            if (playing != null) PlayerState.stop(ctx) else PlayerState.play(ctx, "radio:$st")
-        }
+    Row(verticalAlignment = Alignment.CenterVertically) {
         Row(
             Modifier
-                .height(40.dp)
-                .clickable(onClick = openSleep)
-                .padding(horizontal = 9.dp),
+                .height(60.dp)
+                .border(2.dp, color.copy(alpha = if (playing != null) 1f else 0.5f), RoundedCornerShape(8.dp)),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            val sleeping = PlayerState.sleepEnd > 0
-            val mc = if (sleeping) Color(0xFFA78BFA) else Color(0xFF9CA3AF)
-            PixelIcon(Icons.moon, mc, 14.dp)
+            IconBtn(Icons.prev, color, size = 56.dp, icon = 18.dp) { select(st - 1) }
+            Box(Modifier.width(118.dp), contentAlignment = Alignment.Center) {
+                val name = if (playing != null && !playing.startsWith("radio:")) PlayerState.label(playing)
+                else Radios.list[st].label
+                PixelText(if (PlayerState.loading) "..." else name, 2.3.dp, color)
+            }
+            IconBtn(Icons.next, color, size = 56.dp, icon = 18.dp) { select(st + 1) }
+        }
+        Spacer(Modifier.width(10.dp))
+        Box(
+            Modifier
+                .size(60.dp)
+                .background(if (playing != null) CYAN.copy(alpha = 0.15f) else Color.Transparent, RoundedCornerShape(8.dp))
+                .border(2.dp, color.copy(alpha = if (playing != null) 1f else 0.5f), RoundedCornerShape(8.dp))
+                .clickable { if (playing != null) PlayerState.stop(ctx) else PlayerState.play(ctx, "radio:$st") },
+            contentAlignment = Alignment.Center
+        ) { PixelIcon(if (playing != null) Icons.stop else Icons.play, color, 22.dp) }
+        Spacer(Modifier.width(10.dp))
+        val sleeping = PlayerState.sleepEnd > 0
+        val mc = if (sleeping) Color(0xFFA78BFA) else Color(0xFF9CA3AF)
+        Row(
+            Modifier
+                .height(60.dp)
+                .widthIn(min = 60.dp)
+                .border(2.dp, mc.copy(alpha = if (sleeping) 1f else 0.5f), RoundedCornerShape(8.dp))
+                .clickable(onClick = openSleep)
+                .padding(horizontal = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Center
+        ) {
+            PixelIcon(Icons.moon, mc, 22.dp)
             if (sleeping) {
-                Spacer(Modifier.width(5.dp))
+                Spacer(Modifier.width(8.dp))
                 val left = ((PlayerState.sleepEnd - nowMs) / 60_000L + 1).coerceAtLeast(0)
-                PixelText(left.toString(), 2.dp, mc)
+                PixelText(left.toString(), 2.6.dp, mc)
             }
         }
     }
@@ -366,7 +377,7 @@ fun Shortcuts() {
         Triple("com.spotify.music", Icons.note, Color(0xFF1ED760)),
         Triple("com.google.android.youtube", Icons.play, Color(0xFFFF4D4D)),
     )
-    Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
         apps.forEach { (pkg, map, col) ->
             val icon = remember(pkg) {
                 runCatching { ctx.packageManager.getApplicationIcon(pkg).toBitmap(144, 144).asImageBitmap() }.getOrNull()
@@ -385,16 +396,16 @@ fun Shortcuts() {
                 Unit
             }
             if (icon != null) {
-                Image(icon, null, Modifier.size(44.dp).clickable { open() })
+                Image(icon, null, Modifier.size(56.dp).clickable { open() })
             } else {
                 Box(
                     Modifier
-                        .size(44.dp)
+                        .size(56.dp)
                         .background(Color(0xFF161B22), RoundedCornerShape(10.dp))
                         .border(2.dp, col, RoundedCornerShape(10.dp))
                         .clickable { open() },
                     contentAlignment = Alignment.Center
-                ) { PixelIcon(map, col, 20.dp) }
+                ) { PixelIcon(map, col, 24.dp) }
             }
         }
     }
