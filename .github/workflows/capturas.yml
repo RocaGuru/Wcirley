@@ -3,6 +3,8 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+permissions:
+  contents: write
 jobs:
   capturas:
     runs-on: ubuntu-latest
@@ -17,8 +19,11 @@ jobs:
           gradle-version: "8.10.2"
       - name: Capturas
         run: gradle :app:recordRoborazziDebug --no-daemon --stacktrace
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: capturas
-          path: app/capturas/
+      - name: Guardar en la rama capturas
+        run: |
+          mkdir /tmp/out && cp app/capturas/*.png /tmp/out/
+          cd /tmp/out
+          git init -q -b capturas
+          git -c user.name=ci -c user.email=ci@users.noreply.github.com add -A
+          git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "Capturas"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" capturas
