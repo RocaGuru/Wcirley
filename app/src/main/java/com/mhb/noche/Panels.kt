@@ -42,8 +42,8 @@ object Icons {
     val play = listOf("#    ", "##   ", "###  ", "#### ", "###  ", "##   ", "#    ")
     val stop = listOf("     ", "#####", "#####", "#####", "#####", "#####", "     ")
     val moon = listOf("  ## ", " ##  ", "##   ", "##   ", "##   ", " ##  ", "  ###")
-    val up = listOf("     ", "  #  ", " ### ", "#####", "     ", "     ", "     ")
-    val down = listOf("     ", "     ", "     ", "#####", " ### ", "  #  ", "     ")
+    val up = listOf("  #  ", " ### ", "#####")
+    val down = listOf("#####", " ### ", "  #  ")
     val bell = listOf("  #  ", " ### ", " ### ", " ### ", "#####", "     ", "  #  ")
     val note = listOf("  ###", "  # #", "  #  ", "  #  ", "###  ", "###  ", "     ")
     val video = listOf("     ", "#### ", "#####", "#### ", "#####", "#### ", "     ")
@@ -52,8 +52,9 @@ object Icons {
 @Composable
 fun PixelIcon(map: List<String>, color: Color, height: Dp) {
     val w = map[0].length
-    Canvas(Modifier.size(height * w / 7f, height)) {
-        val c = size.height / 7f
+    val rows = map.size
+    Canvas(Modifier.size(height * w / rows.toFloat(), height)) {
+        val c = size.height / rows
         for (r in map.indices) for (k in map[r].indices) if (map[r][k] == '#')
             drawRect(color, Offset(k * c, r * c), Size(c * 0.9f, c * 0.9f))
     }
@@ -72,7 +73,8 @@ fun RepeatBtn(map: List<String>, color: Color, onStep: () -> Unit) {
     val step by rememberUpdatedState(onStep)
     Box(
         Modifier
-            .size(56.dp, 40.dp)
+            .size(96.dp, 52.dp)
+            .background(Color(0xFF141922), RoundedCornerShape(6.dp))
             .pointerInput(Unit) {
                 awaitEachGesture {
                     awaitFirstDown()
@@ -87,7 +89,7 @@ fun RepeatBtn(map: List<String>, color: Color, onStep: () -> Unit) {
                 }
             },
         contentAlignment = Alignment.Center
-    ) { PixelIcon(map, color, 18.dp) }
+    ) { PixelIcon(map, color, 16.dp) }
 }
 
 @Composable
@@ -201,15 +203,19 @@ fun AlarmPanel(initial: AlarmCfg, onCancel: () -> Unit, onSave: (AlarmCfg) -> Un
             val tc = if (on) ORANGE else GREY
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 RepeatBtn(Icons.up, tc) { h = (h + 1) % 24 }
-                PixelText("%02d".format(h), 8.dp, tc)
+                Spacer(Modifier.height(10.dp))
+                PixelText("%02d".format(h), 10.dp, tc)
+                Spacer(Modifier.height(10.dp))
                 RepeatBtn(Icons.down, tc) { h = (h + 23) % 24 }
             }
             Spacer(Modifier.width(6.dp))
-            PixelText(":", 8.dp, tc)
+            PixelText(":", 10.dp, tc)
             Spacer(Modifier.width(6.dp))
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 RepeatBtn(Icons.up, tc) { m = (m + 1) % 60 }
-                PixelText("%02d".format(m), 8.dp, tc)
+                Spacer(Modifier.height(10.dp))
+                PixelText("%02d".format(m), 10.dp, tc)
+                Spacer(Modifier.height(10.dp))
                 RepeatBtn(Icons.down, tc) { m = (m + 59) % 60 }
             }
             Spacer(Modifier.width(40.dp))
@@ -358,7 +364,7 @@ fun Shortcuts() {
     val ctx = LocalContext.current
     val apps = listOf(
         Triple("com.spotify.music", Icons.note, Color(0xFF1ED760)),
-        Triple("com.google.android.youtube", Icons.video, Color(0xFFFF4D4D)),
+        Triple("com.google.android.youtube", Icons.play, Color(0xFFFF4D4D)),
     )
     Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
         apps.forEach { (pkg, map, col) ->
