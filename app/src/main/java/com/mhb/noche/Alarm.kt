@@ -30,6 +30,10 @@ data class AlarmCfg(
     val enabled: Boolean = false,
     /** bit0 = lunes ... bit6 = domingo; 0 = una sola vez */
     val days: Int = 0b0011111,
+    /** mar, chuva, floresta, passaros o toque */
+    val sound: String = "passaros",
+    /** minutos de subida de volumen */
+    val ramp: Int = 3,
 ) {
     fun next(now: Long): Long {
         val zone = ZoneId.systemDefault()
@@ -48,13 +52,15 @@ object AlarmStore {
     fun load(ctx: Context): AlarmCfg {
         val p = ctx.prefs()
         return AlarmCfg(
-            p.getInt("a_h", 7), p.getInt("a_m", 30), p.getBoolean("a_on", false), p.getInt("a_days", 0b0011111)
+            p.getInt("a_h", 7), p.getInt("a_m", 30), p.getBoolean("a_on", false), p.getInt("a_days", 0b0011111),
+            p.getString("a_sound", "passaros") ?: "passaros", p.getInt("a_ramp", 3)
         )
     }
 
     fun save(ctx: Context, a: AlarmCfg) {
         ctx.prefs().edit().putInt("a_h", a.hour).putInt("a_m", a.minute)
-            .putBoolean("a_on", a.enabled).putInt("a_days", a.days).apply()
+            .putBoolean("a_on", a.enabled).putInt("a_days", a.days)
+            .putString("a_sound", a.sound).putInt("a_ramp", a.ramp).apply()
     }
 }
 
@@ -111,6 +117,8 @@ class AlarmService : Service() {
     }
 
     private var player: MediaPlayer? = null
+    private var synth: NatureSynth? = null
+    private var rampSec = 180
     private val h = Handler(Looper.getMainLooper())
     private var vol = 0.05f
 
@@ -166,7 +174,13 @@ class AlarmService : Service() {
             startForeground(7, n)
         }
         runCatching { startActivity(Intent(this, AlarmActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
-        play()
+        // corta la radio o el sonido para dormir
+        runCatching { stopService(Intent(this, PlayerService::class.java)) }
+        rampSec = a.ramp.coerceIn(1, 10) * 60
+        if (a.sound != "toque") {
+            synth = runCatching { NatureSynth(a.sound, alarm = true).also { it.start(vol) } }.getOrNull()
+        }
+        if (synth == null) play() else startRamp()
         vibrate()
         h.postDelayed({ finishRinging() }, 15 * 60_000L)
     }
@@ -194,11 +208,16 @@ class AlarmService : Service() {
             }.isSuccess
             if (ok) break
         }
-        // sube el volumen en 60 s
+        startRamp()
+    }
+
+    /** Suavizado: sube el volumen durante rampSec segundos. */
+    private fun startRamp() {
         val ramp = object : Runnable {
             override fun run() {
-                vol = (vol + 0.95f / 60f).coerceAtMost(1f)
+                vol = (vol + 0.95f / rampSec).coerceAtMost(1f)
                 runCatching { player?.setVolume(vol, vol) }
+                synth?.setVolume(vol)
                 if (vol < 1f && ringing) h.postDelayed(this, 1000)
             }
         }
@@ -217,6 +236,8 @@ class AlarmService : Service() {
         h.removeCallbacksAndMessages(null)
         runCatching { player?.stop(); player?.release() }
         player = null
+        synth?.stop()
+        synth = null
         runCatching { getSystemService(Vibrator::class.java)?.cancel() }
         if (Build.VERSION.SDK_INT >= 24) stopForeground(STOP_FOREGROUND_REMOVE) else stopForeground(true)
         stopSelf()

@@ -146,6 +146,9 @@ fun App(refresh: Int, setDim: (Boolean) -> Unit) {
         }
     }
 
+    var alarm by remember { mutableStateOf(AlarmStore.load(ctx)) }
+    var panel by remember { mutableStateOf<String?>(null) }
+    androidx.activity.compose.BackHandler(panel != null) { panel = null }
     val pager = rememberPagerState(pageCount = { 2 })
     val scope = rememberCoroutineScope()
     Box(
@@ -154,8 +157,13 @@ fun App(refresh: Int, setDim: (Boolean) -> Unit) {
             .background(BG)
             .alpha(if (dim) 0.75f else 1f)
     ) {
-        HorizontalPager(state = pager, modifier = Modifier.fillMaxSize()) { page ->
-            if (page == 0) ClockPage(now, weather, dim) { override = !dim }
+        HorizontalPager(state = pager, modifier = Modifier.fillMaxSize(), userScrollEnabled = panel == null) { page ->
+            if (page == 0) ClockPage(
+                now, weather, dim, alarm,
+                toggleDim = { override = !dim },
+                openAlarm = { panel = "alarm" },
+                openSleep = { panel = "sleep" },
+            )
             else AgendaPage(today, events) { scope.launch { pager.animateScrollToPage(0) } }
         }
         Row(
@@ -175,114 +183,95 @@ fun App(refresh: Int, setDim: (Boolean) -> Unit) {
                 )
             }
         }
+        when (panel) {
+            "alarm" -> AlarmPanel(alarm, onCancel = { panel = null }) { a ->
+                AlarmStore.save(ctx, a)
+                alarm = a
+                panel = null
+                val ok = AlarmScheduler.schedule(ctx)
+                if (!ok && Build.VERSION.SDK_INT >= 31) {
+                    runCatching {
+                        ctx.startActivity(
+                            Intent(android.provider.Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM)
+                                .setData(Uri.parse("package:" + ctx.packageName))
+                        )
+                    }
+                }
+            }
+            "sleep" -> SleepPanel(
+                onCancel = { panel = null },
+                onStart = { what, min -> PlayerState.play(ctx, what, min); panel = null },
+                onStop = { PlayerState.stop(ctx); panel = null },
+            )
+        }
     }
 }
 
 // ---------------- Página 1: reloj ----------------
 
 @Composable
-fun ClockPage(now: LocalDateTime, weather: Weather?, dim: Boolean, toggleDim: () -> Unit) {
-    val ctx = LocalContext.current
-    var alarm by remember { mutableStateOf(AlarmStore.load(ctx)) }
-    var editAlarm by remember { mutableStateOf(false) }
+fun ClockPage(
+    now: LocalDateTime, weather: Weather?, dim: Boolean, alarm: AlarmCfg,
+    toggleDim: () -> Unit, openAlarm: () -> Unit, openSleep: () -> Unit,
+) {
     val fmtDate = remember { DateTimeFormatter.ofPattern("EEEE, d 'de' MMMM", ES) }
     val time = "%02d:%02d".format(now.hour, now.minute)
     // desplazamiento leve cada minuto para no marcar la pantalla AMOLED
     val shiftX = ((now.minute % 5) - 2) * 3
     val shiftY = (((now.minute / 5) % 3) - 1) * 3
+    val nowMs = now.atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
 
-    Column(
-        Modifier
-            .fillMaxSize()
-            .padding(start = 36.dp, end = 36.dp, top = 12.dp, bottom = 20.dp)
-    ) {
-        Box(
+    Box(Modifier.fillMaxSize()) {
+        Column(
             Modifier
-                .fillMaxWidth()
-                .weight(1f)
-                .clickable(
-                    interactionSource = remember { MutableInteractionSource() },
-                    indication = null, onClick = toggleDim
-                ),
-            contentAlignment = Alignment.Center
+                .fillMaxSize()
+                .padding(start = 32.dp, end = 32.dp, top = 12.dp, bottom = 20.dp)
         ) {
-            Canvas(
+            Box(
                 Modifier
-                    .fillMaxWidth(0.86f)
-                    .fillMaxHeight(0.92f)
-                    .offset(shiftX.dp, shiftY.dp)
-            ) { drawPixelClock(time, dim) }
-        }
-        Text(
-            now.format(fmtDate).uppercase(ES),
-            color = Color(0xFFE5E7EB),
-            fontSize = 20.sp,
-            fontWeight = FontWeight.Bold,
-            fontFamily = Condensed,
-            letterSpacing = 0.5.sp,
-            modifier = Modifier
-                .align(Alignment.CenterHorizontally)
-                .offset(shiftX.dp, 0.dp)
-        )
-        Spacer(Modifier.height(4.dp))
-        Row(
-            Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.Bottom
-        ) {
-            Shortcuts()
-            Spacer(Modifier.width(14.dp))
-            AlarmChip(alarm) { editAlarm = true }
-            Spacer(Modifier.weight(1f))
-            WeatherBox(weather)
-        }
-    }
-    if (editAlarm) {
-        AlarmDialog(alarm, onDismiss = { editAlarm = false }) { a ->
-            AlarmStore.save(ctx, a)
-            alarm = a
-            editAlarm = false
-            val ok = AlarmScheduler.schedule(ctx)
-            if (!ok && Build.VERSION.SDK_INT >= 31) {
-                runCatching {
-                    ctx.startActivity(
-                        Intent(android.provider.Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM)
-                            .setData(Uri.parse("package:" + ctx.packageName))
-                    )
-                }
+                    .fillMaxWidth()
+                    .weight(1f)
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null, onClick = toggleDim
+                    ),
+                contentAlignment = Alignment.Center
+            ) {
+                Canvas(
+                    Modifier
+                        .fillMaxWidth(0.78f)
+                        .fillMaxHeight(0.92f)
+                        .offset(shiftX.dp, shiftY.dp)
+                ) { drawPixelClock(time, dim) }
+            }
+            Text(
+                now.format(fmtDate).uppercase(ES),
+                color = Color(0xFFE5E7EB),
+                fontSize = 20.sp,
+                fontWeight = FontWeight.Bold,
+                fontFamily = Condensed,
+                letterSpacing = 0.5.sp,
+                modifier = Modifier
+                    .align(Alignment.CenterHorizontally)
+                    .offset(shiftX.dp, 0.dp)
+            )
+            Spacer(Modifier.height(4.dp))
+            Row(
+                Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.Bottom
+            ) {
+                Shortcuts()
+                Spacer(Modifier.width(14.dp))
+                RadioCard(nowMs, openSleep)
+                Spacer(Modifier.weight(1f))
+                WeatherBox(weather)
             }
         }
-    }
-}
-
-private val shortcutPkgs = listOf(
-    "com.spotify.music",
-    "com.google.android.youtube",
-    "com.google.android.keep",
-    "com.samsung.android.app.notes",
-)
-
-@Composable
-fun Shortcuts() {
-    val ctx = LocalContext.current
-    val apps = remember {
-        shortcutPkgs.mapNotNull { pkg ->
-            runCatching {
-                val icon = ctx.packageManager.getApplicationIcon(pkg).toBitmap(144, 144).asImageBitmap()
-                pkg to icon
-            }.getOrNull()
-        }.take(3)
-    }
-    Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
-        apps.forEach { (pkg, icon): Pair<String, ImageBitmap> ->
-            Image(
-                icon, null,
-                Modifier
-                    .size(46.dp)
-                    .clickable {
-                        ctx.packageManager.getLaunchIntentForPackage(pkg)?.let { ctx.startActivity(it) }
-                    }
-            )
-        }
+        Box(
+            Modifier
+                .align(Alignment.TopEnd)
+                .padding(top = 14.dp, end = 24.dp)
+        ) { AlarmChip(alarm, openAlarm) }
     }
 }
 
@@ -291,15 +280,15 @@ fun AlarmChip(a: AlarmCfg, onClick: () -> Unit) {
     val col = if (a.enabled) Color(0xFFFDBA74) else Color(0xFF4B5563)
     Row(
         Modifier
-            .height(46.dp)
+            .height(36.dp)
             .border(2.dp, col, RoundedCornerShape(6.dp))
             .clickable(onClick = onClick)
-            .padding(horizontal = 12.dp),
+            .padding(horizontal = 10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         BellIcon(col)
         Spacer(Modifier.width(8.dp))
-        PixelText(if (a.enabled) "%02d:%02d".format(a.hour, a.minute) else "--:--", 2.6.dp, col)
+        PixelText(if (a.enabled) "%02d:%02d".format(a.hour, a.minute) else "--:--", 2.2.dp, col)
     }
 }
 
@@ -331,54 +320,6 @@ fun WeatherBox(w: Weather?) {
             Text("Umidade: ${w.humidity}% · Chuva: ${w.rain}%", color = MUTED, fontSize = 12.sp, lineHeight = 15.sp)
         }
     }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun AlarmDialog(a: AlarmCfg, onDismiss: () -> Unit, onSave: (AlarmCfg) -> Unit) {
-    val st = rememberTimePickerState(a.hour, a.minute, is24Hour = true)
-    var on by remember { mutableStateOf(true) }
-    var days by remember { mutableIntStateOf(a.days) }
-    val labels = listOf("S", "T", "Q", "Q", "S", "S", "D")
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        containerColor = PANEL,
-        title = null,
-        text = {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                TimeInput(st)
-                Spacer(Modifier.width(24.dp))
-                Column {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("Ativo", color = Color.White, fontSize = 16.sp)
-                        Spacer(Modifier.width(10.dp))
-                        Switch(on, { on = it })
-                    }
-                    Spacer(Modifier.height(10.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        labels.forEachIndexed { i, l ->
-                            val sel = (days shr i) and 1 == 1
-                            Box(
-                                Modifier
-                                    .size(32.dp)
-                                    .background(if (sel) CYAN else Color(0xFF1F2937), RoundedCornerShape(4.dp))
-                                    .clickable { days = days xor (1 shl i) },
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Text(l, color = if (sel) Color.Black else Color.White, fontWeight = FontWeight.Bold)
-                            }
-                        }
-                    }
-                }
-            }
-        },
-        confirmButton = {
-            TextButton({ onSave(AlarmCfg(st.hour, st.minute, on, days)) }) { Text("Salvar") }
-        },
-        dismissButton = {
-            TextButton(onDismiss) { Text("Cancelar", color = MUTED) }
-        }
-    )
 }
 
 // ---------------- Página 2: agenda ----------------

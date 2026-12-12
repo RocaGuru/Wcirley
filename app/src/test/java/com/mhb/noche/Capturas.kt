@@ -21,14 +21,14 @@ import java.time.ZoneId
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [34], qualifiers = "w760dp-h360dp-land-xhdpi")
+@Config(sdk = [34], qualifiers = "w868dp-h411dp-land-xhdpi")
 class Capturas {
     private val day = LocalDate.of(2026, 12, 11)
 
     @Before
     fun setup() {
         val ctx = RuntimeEnvironment.getApplication()
-        AlarmStore.save(ctx, AlarmCfg(7, 0, true, 0b0011111))
+        AlarmStore.save(ctx, AlarmCfg(7, 0, true, 0b0011111, "passaros", 3))
         ctx.prefs().edit()
             .putString("note", "Comprar pilhas\nRegar as plantas")
             .putStringSet("done", setOf("1-${t(0, 9, 0)}", "2-${t(0, 12, 30)}"))
@@ -50,18 +50,29 @@ class Capturas {
 
     @Test
     fun relogio() {
+        PlayerState.what = null
+        PlayerState.sleepEnd = 0L
         captureRoboImage("capturas/1-relogio.png") {
             Screen {
-                ClockPage(LocalDateTime.of(2026, 12, 11, 14, 35), Weather(22, 2, true, 25, 16, 64, 15), false) {}
+                ClockPage(
+                    LocalDateTime.of(2026, 12, 11, 14, 35), Weather(22, 2, true, 25, 16, 64, 15), false,
+                    AlarmStore.load(RuntimeEnvironment.getApplication()), {}, {}, {}
+                )
             }
         }
     }
 
     @Test
     fun relogioNoite() {
+        PlayerState.what = "chuva"
+        PlayerState.sleepEnd = LocalDateTime.of(2026, 12, 11, 23, 48).atZone(ZoneId.systemDefault())
+            .toInstant().toEpochMilli() + 27 * 60_000L
         captureRoboImage("capturas/3-relogio-noite.png") {
             Screen {
-                ClockPage(LocalDateTime.of(2026, 12, 11, 23, 48), Weather(14, 0, false, 25, 16, 80, 5), true) {}
+                ClockPage(
+                    LocalDateTime.of(2026, 12, 11, 23, 48), Weather(14, 0, false, 25, 16, 80, 5), true,
+                    AlarmStore.load(RuntimeEnvironment.getApplication()), {}, {}, {}
+                )
             }
         }
     }
@@ -82,6 +93,23 @@ class Capturas {
         )
         captureRoboImage("capturas/2-agenda.png") {
             Screen { AgendaPage(day, evs) {} }
+        }
+    }
+
+    @Test
+    fun alarme() {
+        captureRoboImage("capturas/4-alarme.png") {
+            Screen { AlarmPanel(AlarmCfg(7, 0, true, 0b0011111, "passaros", 3), {}, {}) }
+        }
+    }
+
+    @Test
+    fun dormir() {
+        PlayerState.what = null
+        PlayerState.sleepEnd = 0L
+        RuntimeEnvironment.getApplication().prefs().edit().putString("sleep_what", "radio:0").putInt("sleep_min", 30).apply()
+        captureRoboImage("capturas/5-dormir.png") {
+            Screen { SleepPanel({}, { _, _ -> }, {}) }
         }
     }
 }
