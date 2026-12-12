@@ -194,7 +194,7 @@ fun ClockPage(now: LocalDateTime, weather: Weather?, dim: Boolean, toggleDim: ()
     Column(
         Modifier
             .fillMaxSize()
-            .padding(horizontal = 36.dp, vertical = 18.dp)
+            .padding(start = 36.dp, end = 36.dp, top = 12.dp, bottom = 20.dp)
     ) {
         Box(
             Modifier
@@ -216,7 +216,7 @@ fun ClockPage(now: LocalDateTime, weather: Weather?, dim: Boolean, toggleDim: ()
         Text(
             now.format(fmtDate).uppercase(ES),
             color = Color(0xFFE5E7EB),
-            fontSize = 22.sp,
+            fontSize = 20.sp,
             fontWeight = FontWeight.Bold,
             fontFamily = Condensed,
             letterSpacing = 0.5.sp,
@@ -224,11 +224,9 @@ fun ClockPage(now: LocalDateTime, weather: Weather?, dim: Boolean, toggleDim: ()
                 .align(Alignment.CenterHorizontally)
                 .offset(shiftX.dp, 0.dp)
         )
-        Spacer(Modifier.height(10.dp))
+        Spacer(Modifier.height(4.dp))
         Row(
-            Modifier
-                .fillMaxWidth()
-                .height(74.dp),
+            Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.Bottom
         ) {
             Shortcuts()
@@ -324,13 +322,13 @@ fun WeatherBox(w: Weather?) {
         }
         Spacer(Modifier.width(14.dp))
         Column(horizontalAlignment = Alignment.End) {
-            Text("${w.temp}°C", color = Color.White, fontSize = 30.sp, fontWeight = FontWeight.Bold, fontFamily = Condensed)
+            Text("${w.temp}°C", color = Color.White, fontSize = 28.sp, lineHeight = 30.sp, fontWeight = FontWeight.Bold, fontFamily = Condensed)
             Text(
                 weatherText(w.code).uppercase(ES), color = Color(0xFFE5E7EB),
                 fontSize = 14.sp, fontWeight = FontWeight.Bold, fontFamily = Condensed
             )
-            Text("Máx: ${w.max}° / Mín: ${w.min}°", color = MUTED, fontSize = 13.sp)
-            Text("Umidade: ${w.humidity}% · Chuva: ${w.rain}%", color = MUTED, fontSize = 13.sp)
+            Text("Máx: ${w.max}° / Mín: ${w.min}°", color = MUTED, fontSize = 12.sp, lineHeight = 15.sp)
+            Text("Umidade: ${w.humidity}% · Chuva: ${w.rain}%", color = MUTED, fontSize = 12.sp, lineHeight = 15.sp)
         }
     }
 }
@@ -393,13 +391,13 @@ fun AgendaPage(today: LocalDate, events: List<Ev>, back: () -> Unit) {
     Row(
         Modifier
             .fillMaxSize()
-            .padding(start = 28.dp, end = 28.dp, top = 16.dp, bottom = 26.dp)
+            .padding(start = 28.dp, end = 28.dp, top = 12.dp, bottom = 22.dp)
     ) {
         Column(Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 PixelText("AGENDA · PROXIMOS 3 DIAS", 2.6.dp, Color.White)
             }
-            Spacer(Modifier.height(10.dp))
+            Spacer(Modifier.height(8.dp))
             for (i in 0 until 3) {
                 val d = today.plusDays(i.toLong())
                 val evs = events.filter { d >= it.from && d <= it.to }
@@ -456,9 +454,9 @@ fun DayCard(
                 .padding(start = 6.dp)
                 .background(PANEL, RoundedCornerShape(4.dp))
                 .border(2.dp, color, RoundedCornerShape(4.dp))
-                .padding(horizontal = 12.dp, vertical = 6.dp)
+                .padding(horizontal = 12.dp, vertical = 3.dp)
         ) {
-            Text(header, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold, fontFamily = Condensed)
+            Text(header, color = Color.White, fontSize = 13.sp, lineHeight = 16.sp, fontWeight = FontWeight.Bold, fontFamily = Condensed)
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 if (evs.isEmpty()) {
                     Text("Sem eventos", color = MUTED, fontSize = 14.sp, modifier = Modifier.padding(top = 2.dp))
@@ -469,7 +467,7 @@ fun DayCard(
                         Modifier
                             .fillMaxWidth()
                             .clickable { toggle(e.key) }
-                            .padding(vertical = 2.dp),
+                            .padding(vertical = 1.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         CheckBox(isDone, color)
@@ -477,13 +475,13 @@ fun DayCard(
                         Text(
                             if (e.allDay) "Dia" else java.time.Instant.ofEpochMilli(e.begin)
                                 .atZone(java.time.ZoneId.systemDefault()).format(tf),
-                            color = MUTED, fontSize = 15.sp, fontFamily = FontFamily.Monospace,
-                            modifier = Modifier.width(52.dp)
+                            color = MUTED, fontSize = 13.sp, lineHeight = 15.sp, fontFamily = FontFamily.Monospace,
+                            modifier = Modifier.width(46.dp)
                         )
                         Text(
                             e.title.uppercase(ES),
                             color = if (isDone) MUTED else Color.White,
-                            fontSize = 15.sp, fontWeight = FontWeight.Medium,
+                            fontSize = 13.sp, lineHeight = 15.sp, fontWeight = FontWeight.Medium,
                             textDecoration = if (isDone) TextDecoration.LineThrough else null,
                             maxLines = 1, overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f, fill = false)
@@ -503,11 +501,11 @@ fun DayCard(
 fun CheckBox(checked: Boolean, color: Color) {
     Box(
         Modifier
-            .size(16.dp)
+            .size(13.dp)
             .border(2.dp, if (checked) Color(0xFF4ADE80) else color, RoundedCornerShape(2.dp)),
         contentAlignment = Alignment.Center
     ) {
-        if (checked) Text("✓", color = Color(0xFF4ADE80), fontSize = 13.sp, fontWeight = FontWeight.Black)
+        if (checked) Text("✓", color = Color(0xFF4ADE80), fontSize = 10.sp, lineHeight = 10.sp, fontWeight = FontWeight.Black)
     }
 }
 
@@ -516,7 +514,8 @@ fun Tag(text: String, color: Color) {
     Text(
         text.uppercase(ES),
         color = Color(0xFF111111),
-        fontSize = 11.sp,
+        fontSize = 9.sp,
+        lineHeight = 11.sp,
         fontWeight = FontWeight.Bold,
         maxLines = 1,
         modifier = Modifier
