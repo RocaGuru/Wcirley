@@ -216,8 +216,11 @@ object PixelWeather {
         else -> cloud
     }
 
-    fun DrawScope.drawIcon(map: List<String>) {
-        val c = size.minDimension / 10f
+    /** Progreso fijo para las capturas (null = animación normal). */
+    var freeze: Float? = null
+
+    fun DrawScope.drawIcon(map: List<String>, side: Float = size.minDimension, x0: Float = 0f, y0: Float = 0f, alpha: Float = 1f) {
+        val c = side / 10f
         for (r in map.indices) for (k in map[r].indices) {
             val col = when (map[r][k]) {
                 'Y' -> Color(0xFFFCD34D)
@@ -226,7 +229,7 @@ object PixelWeather {
                 'B' -> Color(0xFF60A5FA)
                 else -> null
             } ?: continue
-            drawRect(col, Offset(k * c, r * c), Size(c * 0.92f, c * 0.92f))
+            drawRect(col, Offset(x0 + k * c, y0 + r * c), Size(c * 0.92f, c * 0.92f), alpha = alpha)
         }
     }
 }

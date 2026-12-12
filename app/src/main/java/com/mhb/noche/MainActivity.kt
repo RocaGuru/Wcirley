@@ -27,6 +27,12 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
@@ -263,7 +269,7 @@ fun ClockPage(
                 Shortcuts()
                 Spacer(Modifier.width(14.dp))
                 RadioCard(nowMs, openSleep)
-                Spacer(Modifier.weight(1f))
+                WeatherLane(weather, dim, Modifier.weight(1f).height(64.dp).padding(horizontal = 16.dp))
                 WeatherBox(weather)
             }
         }
@@ -302,14 +308,34 @@ fun BellIcon(color: Color) {
     }
 }
 
+/** El icono del tiempo cruza de izquierda a derecha por el hueco libre y vuelve a empezar. */
+@Composable
+fun WeatherLane(w: Weather?, dim: Boolean, modifier: Modifier) {
+    if (w == null) { Spacer(modifier); return }
+    val map = PixelWeather.forCode(w.code, w.isDay)
+    val anim = rememberInfiniteTransition(label = "tiempo")
+    val p by anim.animateFloat(
+        0f, 1f,
+        infiniteRepeatable(tween(if (dim) 45000 else 16000, easing = LinearEasing)),
+        label = "x"
+    )
+    Canvas(modifier.clipToBounds()) {
+        val prog = PixelWeather.freeze ?: p
+        val side = minOf(size.height * 0.85f, 54.dp.toPx())
+        val x = -side + prog * (size.width + side)
+        // pequeño vaivén vertical
+        val y = (size.height - side) / 2f + kotlin.math.sin(prog * 2f * Math.PI.toFloat() * 3f) * 3.dp.toPx()
+        // aparece y desaparece suave en los bordes
+        val fade = 36.dp.toPx()
+        val a = minOf(1f, (x + side) / fade, (size.width - x) / fade).coerceIn(0f, 1f)
+        with(PixelWeather) { drawIcon(map, side, x, y, a * if (dim) 0.7f else 1f) }
+    }
+}
+
 @Composable
 fun WeatherBox(w: Weather?) {
     if (w == null) return
     Row(verticalAlignment = Alignment.Bottom) {
-        Canvas(Modifier.size(54.dp).padding(bottom = 4.dp)) {
-            with(PixelWeather) { drawIcon(forCode(w.code, w.isDay)) }
-        }
-        Spacer(Modifier.width(14.dp))
         Column(horizontalAlignment = Alignment.End) {
             Text("${w.temp}°C", color = Color.White, fontSize = 28.sp, lineHeight = 30.sp, fontWeight = FontWeight.Bold, fontFamily = Condensed)
             Text(

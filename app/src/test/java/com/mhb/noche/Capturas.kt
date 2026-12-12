@@ -27,6 +27,7 @@ class Capturas {
 
     @Before
     fun setup() {
+        PixelWeather.freeze = 0.5f
         val ctx = RuntimeEnvironment.getApplication()
         AlarmStore.save(ctx, AlarmCfg(7, 0, true, 0b0011111, "passaros", 3))
         ctx.prefs().edit()
