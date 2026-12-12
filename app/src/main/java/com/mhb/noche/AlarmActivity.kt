@@ -55,7 +55,7 @@ class AlarmActivity : ComponentActivity() {
                 ) { drawPixelClock("%02d:%02d".format(now.hour, now.minute), false) }
                 Spacer(Modifier.height(16.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
-                    BigButton("POSPONER 9", CYAN, Modifier.weight(1f)) { send(AlarmService.SNOOZE) }
+                    BigButton("ADIAR 9", CYAN, Modifier.weight(1f)) { send(AlarmService.SNOOZE) }
                     BigButton("PARAR", PINK, Modifier.weight(1f)) { send(AlarmService.STOP) }
                 }
             }

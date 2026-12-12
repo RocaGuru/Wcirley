@@ -41,17 +41,17 @@ data class Weather(
 )
 
 fun weatherText(code: Int): String = when (code) {
-    0 -> "Despejado"
-    1 -> "Casi despejado"
+    0 -> "Céu limpo"
+    1 -> "Poucas nuvens"
     2 -> "Parcialmente nublado"
     3 -> "Nublado"
-    45, 48 -> "Niebla"
-    51, 53, 55, 56, 57 -> "Llovizna"
-    61, 63, 65, 66, 67 -> "Lluvia"
-    71, 73, 75, 77 -> "Nieve"
-    80, 81, 82 -> "Chubascos"
-    85, 86 -> "Chubascos de nieve"
-    95, 96, 99 -> "Tormenta"
+    45, 48 -> "Neblina"
+    51, 53, 55, 56, 57 -> "Garoa"
+    61, 63, 65, 66, 67 -> "Chuva"
+    71, 73, 75, 77 -> "Neve"
+    80, 81, 82 -> "Pancadas de chuva"
+    85, 86 -> "Pancadas de neve"
+    95, 96, 99 -> "Tempestade"
     else -> "—"
 }
 
@@ -174,7 +174,7 @@ object CalendarRepo {
                     if (to < today || from >= today.plusDays(days.toLong())) continue
                     out += Ev(
                         id = c.getLong(0), begin = b, end = e,
-                        title = c.getString(3)?.takeIf { it.isNotBlank() } ?: "(Sin título)",
+                        title = c.getString(3)?.takeIf { it.isNotBlank() } ?: "(Sem título)",
                         allDay = allDay,
                         calendar = c.getString(5) ?: "",
                         color = c.getInt(6),

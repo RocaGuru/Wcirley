@@ -20,10 +20,10 @@ jobs:
       - name: Compilar
         run: gradle :app:assembleRelease --no-daemon --stacktrace
       - name: Renombrar
-        run: cp app/build/outputs/apk/release/app-release.apk NocheMHB.apk
+        run: cp app/build/outputs/apk/release/app-release.apk Wcirley.apk
       - uses: softprops/action-gh-release@v2
         with:
           tag_name: v1.0.${{ github.run_number }}
-          name: Noche MHB 1.0.${{ github.run_number }}
-          files: NocheMHB.apk
+          name: Wcirley 1.0.${{ github.run_number }}
+          files: Wcirley.apk
           make_latest: true

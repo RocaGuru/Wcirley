@@ -50,7 +50,7 @@ import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-val ES: Locale = Locale("es", "ES")
+val ES: Locale = Locale("pt", "BR")
 val BG = Color(0xFF07080B)
 val PANEL = Color(0xFF12151B)
 val MUTED = Color(0xFF8B93A1)
@@ -330,7 +330,7 @@ fun WeatherBox(w: Weather?) {
                 fontSize = 14.sp, fontWeight = FontWeight.Bold, fontFamily = Condensed
             )
             Text("Máx: ${w.max}° / Mín: ${w.min}°", color = MUTED, fontSize = 13.sp)
-            Text("Humedad: ${w.humidity}% · Lluvia: ${w.rain}%", color = MUTED, fontSize = 13.sp)
+            Text("Umidade: ${w.humidity}% · Chuva: ${w.rain}%", color = MUTED, fontSize = 13.sp)
         }
     }
 }
@@ -341,7 +341,7 @@ fun AlarmDialog(a: AlarmCfg, onDismiss: () -> Unit, onSave: (AlarmCfg) -> Unit) 
     val st = rememberTimePickerState(a.hour, a.minute, is24Hour = true)
     var on by remember { mutableStateOf(true) }
     var days by remember { mutableIntStateOf(a.days) }
-    val labels = listOf("L", "M", "X", "J", "V", "S", "D")
+    val labels = listOf("S", "T", "Q", "Q", "S", "S", "D")
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = PANEL,
@@ -352,7 +352,7 @@ fun AlarmDialog(a: AlarmCfg, onDismiss: () -> Unit, onSave: (AlarmCfg) -> Unit) 
                 Spacer(Modifier.width(24.dp))
                 Column {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("Activa", color = Color.White, fontSize = 16.sp)
+                        Text("Ativo", color = Color.White, fontSize = 16.sp)
                         Spacer(Modifier.width(10.dp))
                         Switch(on, { on = it })
                     }
@@ -375,7 +375,7 @@ fun AlarmDialog(a: AlarmCfg, onDismiss: () -> Unit, onSave: (AlarmCfg) -> Unit) 
             }
         },
         confirmButton = {
-            TextButton({ onSave(AlarmCfg(st.hour, st.minute, on, days)) }) { Text("Guardar") }
+            TextButton({ onSave(AlarmCfg(st.hour, st.minute, on, days)) }) { Text("Salvar") }
         },
         dismissButton = {
             TextButton(onDismiss) { Text("Cancelar", color = MUTED) }
@@ -417,7 +417,7 @@ fun AgendaPage(today: LocalDate, events: List<Ev>, back: () -> Unit) {
             ) {
                 PixelText("<", 2.dp, MUTED)
                 Spacer(Modifier.width(6.dp))
-                PixelText("RELOJ", 2.dp, MUTED)
+                PixelText("RELOGIO", 2.dp, MUTED)
             }
             Spacer(Modifier.height(12.dp))
             MiniMonth(today)
@@ -461,7 +461,7 @@ fun DayCard(
             Text(header, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold, fontFamily = Condensed)
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 if (evs.isEmpty()) {
-                    Text("Sin eventos", color = MUTED, fontSize = 14.sp, modifier = Modifier.padding(top = 2.dp))
+                    Text("Sem eventos", color = MUTED, fontSize = 14.sp, modifier = Modifier.padding(top = 2.dp))
                 }
                 evs.forEach { e ->
                     val isDone = e.key in done
@@ -475,7 +475,7 @@ fun DayCard(
                         CheckBox(isDone, color)
                         Spacer(Modifier.width(8.dp))
                         Text(
-                            if (e.allDay) "Día" else java.time.Instant.ofEpochMilli(e.begin)
+                            if (e.allDay) "Dia" else java.time.Instant.ofEpochMilli(e.begin)
                                 .atZone(java.time.ZoneId.systemDefault()).format(tf),
                             color = MUTED, fontSize = 15.sp, fontFamily = FontFamily.Monospace,
                             modifier = Modifier.width(52.dp)
@@ -528,7 +528,7 @@ fun Tag(text: String, color: Color) {
 @Composable
 fun MiniMonth(today: LocalDate) {
     val ym = YearMonth.from(today)
-    val first = ym.atDay(1).dayOfWeek.value - 1 // lunes = 0
+    val first = ym.atDay(1).dayOfWeek.value % 7 // domingo = 0
     val month = remember(ym) { ym.atDay(1).format(DateTimeFormatter.ofPattern("LLLL", ES)) }
     Column(
         Modifier
@@ -540,7 +540,7 @@ fun MiniMonth(today: LocalDate) {
     ) {
         Text(month, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(4.dp))
-        val heads = listOf("L", "M", "X", "J", "V", "S", "D")
+        val heads = listOf("D", "S", "T", "Q", "Q", "S", "S")
         Row { heads.forEach { CalCell(it, MUTED, false) } }
         val total = first + ym.lengthOfMonth()
         for (w in 0 until (total + 6) / 7) {
@@ -548,7 +548,7 @@ fun MiniMonth(today: LocalDate) {
                 for (k in 0 until 7) {
                     val day = w * 7 + k - first + 1
                     if (day < 1 || day > ym.lengthOfMonth()) CalCell("", MUTED, false)
-                    else CalCell(day.toString(), if (k >= 5) CYAN else Color(0xFFD1D5DB), day == today.dayOfMonth)
+                    else CalCell(day.toString(), if (k == 0 || k == 6) CYAN else Color(0xFFD1D5DB), day == today.dayOfMonth)
                 }
             }
         }
@@ -582,7 +582,7 @@ fun StickyNote(modifier: Modifier) {
             .clickable { edit = true }
             .padding(10.dp)
     ) {
-        Text("RECORDATORIOS:", color = Color(0xFF111111), fontSize = 12.sp, fontWeight = FontWeight.Black)
+        Text("LEMBRETES:", color = Color(0xFF111111), fontSize = 12.sp, fontWeight = FontWeight.Black)
         Spacer(Modifier.height(3.dp))
         Text(note, color = Color(0xFF1F2937), fontSize = 14.sp, lineHeight = 17.sp, maxLines = 6, overflow = TextOverflow.Ellipsis)
     }
@@ -599,7 +599,7 @@ fun StickyNote(modifier: Modifier) {
                     note = tmp
                     ctx.prefs().edit().putString("note", tmp).apply()
                     edit = false
-                }) { Text("Guardar") }
+                }) { Text("Salvar") }
             },
             dismissButton = { TextButton({ edit = false }) { Text("Cancelar", color = MUTED) } }
         )

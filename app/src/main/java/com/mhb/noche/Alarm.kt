@@ -137,7 +137,7 @@ class AlarmService : Service() {
         ringing = true
         val nm = getSystemService(NotificationManager::class.java)
         if (Build.VERSION.SDK_INT >= 26) {
-            val ch = NotificationChannel(CH, "Alarma", NotificationManager.IMPORTANCE_HIGH)
+            val ch = NotificationChannel(CH, "Alarme", NotificationManager.IMPORTANCE_HIGH)
             ch.setSound(null, null)
             nm.createNotificationChannel(ch)
         }
@@ -152,12 +152,12 @@ class AlarmService : Service() {
         val a = AlarmStore.load(this)
         val n = Notification.Builder(this, CH)
             .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
-            .setContentTitle("Alarma %02d:%02d".format(a.hour, a.minute))
+            .setContentTitle("Alarme %02d:%02d".format(a.hour, a.minute))
             .setCategory(Notification.CATEGORY_ALARM)
             .setOngoing(true)
             .setFullScreenIntent(full, true)
             .setContentIntent(full)
-            .addAction(Notification.Action.Builder(null, "Posponer 9 min", action(SNOOZE, 4)).build())
+            .addAction(Notification.Action.Builder(null, "Adiar 9 min", action(SNOOZE, 4)).build())
             .addAction(Notification.Action.Builder(null, "Parar", action(STOP, 5)).build())
             .build()
         if (Build.VERSION.SDK_INT >= 29) {
