@@ -56,7 +56,7 @@ class Capturas {
         captureRoboImage("capturas/1-relogio.png") {
             Screen {
                 ClockPage(
-                    LocalDateTime.of(2026, 12, 11, 14, 35), Weather(22, 2, true, 25, 16, 64, 15), false,
+                    LocalDateTime.of(2026, 12, 11, 14, 35), Weather(22, 0, true, 25, 16, 64, 15), false,
                     AlarmStore.load(RuntimeEnvironment.getApplication()), {}, {}
                 )
             }

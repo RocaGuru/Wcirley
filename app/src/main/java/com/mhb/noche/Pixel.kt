@@ -172,13 +172,32 @@ fun DrawScope.drawPixelClock(text: String, dim: Boolean) {
 
 /** Iconos del tiempo en pixel art 10x10. */
 object PixelWeather {
+    // sol: disco redondo con rayos separados
     private val sun = listOf(
-        "    Y     ", " Y  Y  Y  ", "  YYYYY   ", " YYYYYYY  ", "YYYYYYYYY ",
-        " YYYYYYY  ", "  YYYYY   ", " Y  Y  Y  ", "    Y     ", "          "
+        "     Y     ",
+        " Y       Y ",
+        "    YYY    ",
+        "   YLLYY   ",
+        "  YLYYYYY  ",
+        "Y YYYYYYY Y",
+        "  YYYYYYY  ",
+        "   YYYYY   ",
+        "    YYY    ",
+        " Y       Y ",
+        "     Y     ",
     )
     private val partly = listOf(
-        "  Y  Y    ", "   YYY  Y ", "  YYYYY   ", " YYYYWWW  ", "  YYWWWWW ",
-        "   WWWWWWW", "  WWWWWWWW", "  GGGGGGGG", "          ", "          "
+        "       Y   ",
+        "    Y     Y",
+        "      YYY  ",
+        "     YLYYY ",
+        "   WWWYYYYY",
+        "  WWWWWWYYY",
+        " WWWWWWWWW ",
+        "WWWWWWWWWWW",
+        "WWWWWWWWWWW",
+        " GGGGGGGGG ",
+        "           ",
     )
     private val cloud = listOf(
         "          ", "    WWW   ", "   WWWWW  ", " WWWWWWWW ", "WWWWWWWWWW",
@@ -220,10 +239,11 @@ object PixelWeather {
     var freeze: Float? = null
 
     fun DrawScope.drawIcon(map: List<String>, side: Float = size.minDimension, x0: Float = 0f, y0: Float = 0f, alpha: Float = 1f) {
-        val c = side / 10f
+        val c = side / maxOf(map.size, map.maxOf { it.length }).toFloat()
         for (r in map.indices) for (k in map[r].indices) {
             val col = when (map[r][k]) {
                 'Y' -> Color(0xFFFCD34D)
+                'L' -> Color(0xFFFEF3C7)
                 'W' -> Color(0xFFE5E7EB)
                 'G' -> Color(0xFF9CA3AF)
                 'B' -> Color(0xFF60A5FA)
