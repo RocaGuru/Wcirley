@@ -239,6 +239,7 @@ fun App(refresh: Int, setDim: (Boolean) -> Unit) {
 fun Modifier.nightFilter(on: Boolean): Modifier = if (!on) this else this
     .graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)
     .drawWithContent {
+        drawRect(BG)
         drawContent()
         if (Build.VERSION.SDK_INT >= 29) drawRect(Color.White, blendMode = BlendMode.Saturation)
         drawRect(Color(0xFFFF9A3C), blendMode = BlendMode.Multiply)
