@@ -57,7 +57,7 @@ class Capturas {
             Screen {
                 ClockPage(
                     LocalDateTime.of(2026, 12, 11, 14, 35), Weather(22, 0, true, 25, 16, 64, 15), false,
-                    AlarmStore.load(RuntimeEnvironment.getApplication()), {}, {}
+                    AlarmStore.load(RuntimeEnvironment.getApplication()), {}, {}, {}
                 )
             }
         }
@@ -72,7 +72,7 @@ class Capturas {
             Screen(night = true) {
                 ClockPage(
                     LocalDateTime.of(2026, 12, 11, 23, 48), Weather(14, 0, false, 25, 16, 80, 5, 11, 61, 70, 19, 10), true,
-                    AlarmStore.load(RuntimeEnvironment.getApplication()), {}, {}
+                    AlarmStore.load(RuntimeEnvironment.getApplication()), {}, {}, {}
                 )
             }
         }

@@ -28,6 +28,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.CompositingStrategy
@@ -132,7 +134,10 @@ fun App(refresh: Int, setDim: (Boolean) -> Unit) {
     }
     // modo noche automático 23:00–07:00, tocar el reloj lo alterna
     val night = now.hour >= 23 || now.hour < 7
-    val dim = night
+    // automático; mantener pulsado el reloj lo cambia hasta el siguiente cambio automático
+    var override by remember { mutableStateOf<Boolean?>(null) }
+    LaunchedEffect(night) { override = null }
+    val dim = override ?: night
     LaunchedEffect(dim) { setDim(dim) }
 
     var weather by remember { mutableStateOf<Weather?>(null) }
@@ -170,6 +175,7 @@ fun App(refresh: Int, setDim: (Boolean) -> Unit) {
         HorizontalPager(state = pager, modifier = Modifier.fillMaxSize(), userScrollEnabled = panel == null) { page ->
             if (page == 0) ClockPage(
                 now, weather, dim, alarm,
+                toggleDim = { override = !dim },
                 openAlarm = { panel = "alarm" },
                 openSleep = { panel = "sleep" },
             )
@@ -250,8 +256,9 @@ fun Modifier.nightFilter(on: Boolean): Modifier = if (!on) this else this
 @Composable
 fun ClockPage(
     now: LocalDateTime, weather: Weather?, dim: Boolean, alarm: AlarmCfg,
-    openAlarm: () -> Unit, openSleep: () -> Unit,
+    toggleDim: () -> Unit, openAlarm: () -> Unit, openSleep: () -> Unit,
 ) {
+    val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
     val fmtDate = remember { DateTimeFormatter.ofPattern("EEEE, d 'de' MMMM", ES) }
     val time = "%02d:%02d".format(now.hour, now.minute)
     // desplazamiento leve cada minuto para no marcar la pantalla AMOLED
@@ -268,7 +275,13 @@ fun ClockPage(
             Box(
                 Modifier
                     .fillMaxWidth()
-                    .weight(1f),
+                    .weight(1f)
+                    .pointerInput(Unit) {
+                        detectTapGestures(onLongPress = {
+                            haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
+                            toggleDim()
+                        })
+                    },
                 contentAlignment = Alignment.Center
             ) {
                 Canvas(
@@ -543,7 +556,7 @@ fun Tag(text: String, color: Color) {
 @Composable
 fun MiniMonth(today: LocalDate) {
     val ym = YearMonth.from(today)
-    val first = ym.atDay(1).dayOfWeek.value % 7 // domingo = 0
+    val first = ym.atDay(1).dayOfWeek.value - 1 // lunes = 0
     val month = remember(ym) { ym.atDay(1).format(DateTimeFormatter.ofPattern("LLLL", ES)) }
     Column(
         Modifier
@@ -555,7 +568,7 @@ fun MiniMonth(today: LocalDate) {
     ) {
         Text(month, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(4.dp))
-        val heads = listOf("D", "S", "T", "Q", "Q", "S", "S")
+        val heads = listOf("S", "T", "Q", "Q", "S", "S", "D")
         Row { heads.forEach { CalCell(it, MUTED, false) } }
         val total = first + ym.lengthOfMonth()
         for (w in 0 until (total + 6) / 7) {
@@ -563,7 +576,7 @@ fun MiniMonth(today: LocalDate) {
                 for (k in 0 until 7) {
                     val day = w * 7 + k - first + 1
                     if (day < 1 || day > ym.lengthOfMonth()) CalCell("", MUTED, false)
-                    else CalCell(day.toString(), if (k == 0 || k == 6) CYAN else Color(0xFFD1D5DB), day == today.dayOfMonth)
+                    else CalCell(day.toString(), if (k >= 5) CYAN else Color(0xFFD1D5DB), day == today.dayOfMonth)
                 }
             }
         }
